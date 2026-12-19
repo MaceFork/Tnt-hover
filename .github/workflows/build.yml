@@ -9,17 +9,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Unzip source
+        run: |
+          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -n1)
+          echo "Using zip: $ZIP"
+          mkdir -p unzipped
+          unzip -q "$ZIP" -d unzipped
+          DIR=$(dirname "$(find unzipped -name build.gradle | head -n1)")
+          echo "Project dir: $DIR"
+          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.2.0
+
       - name: Build
-        run: gradle build --no-daemon
+        run: |
+          cd "$PROJECT_DIR"
+          gradle build --no-daemon
+
       - uses: actions/upload-artifact@v4
         with:
           name: PlayerSet
-          path: build/libs/*.jar
-          
+          path: |
+            unzipped/**/build/libs/*.jar
+            !unzipped/**/build/libs/*-sources.jar
+            
